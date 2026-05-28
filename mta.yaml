@@ -1,0 +1,83 @@
+_schema-version: "3.2"
+ID: mateo_test_mta
+version: 0.0.1
+modules:
+- name: mateo_test_mta-app-content
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: mateo_test_mta-repo-host
+    parameters:
+      content-target: true
+  build-parameters:
+    build-result: resources
+    requires:
+    - artifacts:
+      - mateotestmtamateotestfiori.zip
+      name: mateotestmtamateotestfiori
+      target-path: resources/
+- name: mateotestmtamateotestfiori
+  type: html5
+  path: mateo_test_fiori
+  build-parameters:
+    build-result: dist
+    builder: custom
+    commands:
+    - npm install
+    - npm run build:cf
+    supported-platforms: []
+- name: mateo-test-mta-approuter
+  type: approuter.nodejs
+  path: mateo-test-mta-approuter
+  requires:
+  - name: mateo_test_mta_html_repo_runtime
+  - name: uaa_mateo_test_mta
+  parameters:
+    disk-quota: 256M
+    memory: 256M
+- name: mateo_test_mta_ui_deployer
+  type: com.sap.application.content
+  path: .
+  requires:
+  - name: mateo_test_mta_html_repo_host
+    parameters:
+      content-target: true
+resources:
+- name: mateo_test_mta-repo-host
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-name: mateo_test_mta-html5-srv
+    service-plan: app-host
+- name: mateo_test_mta-destination-service
+  type: org.cloudfoundry.managed-service
+  parameters:
+    config:
+      HTML5Runtime_enabled: false
+      init_data:
+        instance:
+          destinations:
+          - Authentication: NoAuthentication
+            Name: ui5
+            ProxyType: Internet
+            Type: HTTP
+            URL: https://ui5.sap.com
+          existing_destinations_policy: update
+      version: 1.0.0
+    service: destination
+    service-name: mateo_test_mta-destination-service
+    service-plan: lite
+- name: mateo_test_mta_html_repo_runtime
+  type: org.cloudfoundry.managed-service
+  parameters:
+    service: html5-apps-repo
+    service-plan: app-runtime
+- name: uaa_mateo_test_mta
+  type: org.cloudfoundry.managed-service
+  parameters:
+    path: ./xs-security.json
+    service: xsuaa
+    service-name: mateo_test_mta-xsuaa-service
+    service-plan: application
+parameters:
+  deploy_mode: html5-repo
